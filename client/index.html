@@ -1,12 +1,80 @@
+
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script data-cfasync="false" src="/api/config/client/bootstrap.js"></script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Rin Blog</title>
+
+  <!-- Rin original configuration bootstrap -->
+  <script data-cfasync="false" src="/api/config/client/bootstrap.js"></script>
+
+  <!-- No JavaScript fallback -->
+  <noscript>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #101827;
+        color: #ffffff;
+        font-family: Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 24px;
+      }
+
+      .container {
+        max-width: 500px;
+      }
+
+      h1 {
+        font-size: 28px;
+        margin-bottom: 20px;
+      }
+
+      .message {
+        font-size: 16px;
+        line-height: 1.8;
+      }
+
+      .english {
+        color: #9ca3af;
+        font-size: 12px;
+        margin-top: 12px;
+      }
+    </style>
+  </noscript>
+</head>
+
+<body>
+
+  <!-- Display when JavaScript is disabled -->
+  <noscript>
+    <div class="container">
+      <h1>请启用 JavaScript</h1>
+
+      <p class="message">
+        你必须要允许 JavaScript 才能正常加载网页
+      </p>
+
+      <p class="english">
+        JavaScript must be enabled in your browser to load this website properly.
+      </p>
+    </div>
+  </noscript>
+
+  <!-- Rin application root -->
+  <div id="root"></div>
+
+  <!-- Rin original application entry -->
+  <script type="module" src="/src/main.tsx"></script>
+
+</body>
 </html>
