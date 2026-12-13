@@ -14,12 +14,11 @@
       const states = ['加载中', '仍在加载', '请稍候'];
       let index = 0;
       let timer = null;
+
       const setLoadingTitle = () => {
         document.title = states[index] + '｜' + suffix;
         index = (index + 1) % states.length;
       };
-      setLoadingTitle();
-      timer = window.setInterval(setLoadingTitle, 1800);
 
       const finishLoadingTitle = () => {
         if (timer !== null) {
@@ -36,10 +35,16 @@
         }, 800);
       };
 
-      const root = document.getElementById('root');
-      if (root && root.childElementCount > 0) {
-        finishLoadingTitle();
-      } else if (root) {
+      setLoadingTitle();
+      timer = window.setInterval(setLoadingTitle, 1800);
+
+      const watchApplication = () => {
+        const root = document.getElementById('root');
+        if (!root) return;
+        if (root.childElementCount > 0) {
+          finishLoadingTitle();
+          return;
+        }
         const observer = new MutationObserver(() => {
           if (root.childElementCount > 0) {
             observer.disconnect();
@@ -47,6 +52,12 @@
           }
         });
         observer.observe(root, { childList: true });
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', watchApplication, { once: true });
+      } else {
+        watchApplication();
       }
     })();
   </script>
