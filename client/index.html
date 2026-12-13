@@ -5,7 +5,51 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>吕吕科技博客加载中</title>
+  <title>请启用 JavaScript｜吕吕科技博客</title>
+
+  <!-- Tab title loading indicator: JavaScript-enabled browsers rotate loading text; noscript keeps the prompt above. -->
+  <script data-cfasync="false">
+    (() => {
+      const suffix = '吕吕科技博客';
+      const states = ['加载中', '仍在加载', '请稍候'];
+      let index = 0;
+      let timer = null;
+      const setLoadingTitle = () => {
+        document.title = states[index] + '｜' + suffix;
+        index = (index + 1) % states.length;
+      };
+      setLoadingTitle();
+      timer = window.setInterval(setLoadingTitle, 1800);
+
+      const finishLoadingTitle = () => {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
+        }
+        window.setTimeout(() => {
+          let currentTitle = document.title;
+          const ending = '｜' + suffix;
+          if (currentTitle.endsWith(ending)) {
+            currentTitle = currentTitle.slice(0, -ending.length);
+          }
+          document.title = (currentTitle || '吕吕科技') + ending;
+        }, 800);
+      };
+
+      const root = document.getElementById('root');
+      if (root && root.childElementCount > 0) {
+        finishLoadingTitle();
+      } else if (root) {
+        const observer = new MutationObserver(() => {
+          if (root.childElementCount > 0) {
+            observer.disconnect();
+            finishLoadingTitle();
+          }
+        });
+        observer.observe(root, { childList: true });
+      }
+    })();
+  </script>
 
   <!-- Rin original configuration bootstrap -->
   <script data-cfasync="false" src="/api/config/client/bootstrap.js"></script>
