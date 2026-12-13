@@ -33,26 +33,10 @@
       setLoadingTitle();
       timer = window.setInterval(setLoadingTitle, 1800);
 
-      const watchApplication = () => {
-        const root = document.getElementById('root');
-        if (!root) return;
-        if (root.childElementCount > 0) {
-          finishLoadingTitle();
-          return;
-        }
-        const observer = new MutationObserver(() => {
-          if (root.childElementCount > 0) {
-            observer.disconnect();
-            finishLoadingTitle();
-          }
-        });
-        observer.observe(root, { childList: true });
-      };
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', watchApplication, { once: true });
+      if (document.readyState === 'complete') {
+        finishLoadingTitle();
       } else {
-        watchApplication();
+        window.addEventListener('load', finishLoadingTitle, { once: true });
       }
     })();
   </script>
