@@ -26,12 +26,7 @@
           timer = null;
         }
         window.setTimeout(() => {
-          let currentTitle = document.title;
-          const ending = '｜' + suffix;
-          if (currentTitle.endsWith(ending)) {
-            currentTitle = currentTitle.slice(0, -ending.length);
-          }
-          document.title = (currentTitle || '吕吕科技') + ending;
+          document.title = suffix;
         }, 800);
       };
 
