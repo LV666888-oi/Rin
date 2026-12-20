@@ -14,6 +14,8 @@ declare global {
     SECURITY_DB?: D1Database;
     /** Site-wide Turnstile secret; independent from the login Turnstile secret */
     BLOG_ICP_TURNSTILE_SECRET_KEY?: string;
+    /** Shared managed Turnstile secret for visible login, comment, and challenge widgets */
+    BLOG_ICP_VISIBLE_TURNSTILE_SECRET_KEY?: string;
   }
 }
 
