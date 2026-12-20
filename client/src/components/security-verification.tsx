@@ -66,8 +66,11 @@ export default function WebsiteSecurityStatus() {
         if (!active || !turnstileApi()) throw new Error("turnstile_unavailable");
 
         const host = document.createElement("div");
-        host.setAttribute("aria-hidden", "true");
-        host.style.cssText = "position:fixed;width:1px;height:1px;overflow:visible;opacity:1;pointer-events:auto;right:12px;bottom:12px;z-index:2147483000";
+        host.setAttribute("role", "region");
+        host.setAttribute("aria-label", "Cloudflare 安全验证");
+        // Keep the interaction-only widget's full frame available. When Cloudflare
+        // escalates to an interactive challenge, it must not be clipped to a 1px box.
+        host.style.cssText = "position:fixed;width:min(300px,calc(100vw - 24px));height:65px;overflow:visible;opacity:1;pointer-events:auto;right:12px;bottom:12px;z-index:2147483000";
         document.body.appendChild(host);
 
         widgetId = turnstileApi()!.render(host, {
