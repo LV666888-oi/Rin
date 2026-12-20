@@ -19,7 +19,13 @@ function Footer() {
     const loginEnabled = config.getBoolean('login.enabled');
     const [doubleClickTimes, setDoubleClickTimes] = useState(0);
     useEffect(() => {
-        const mode = localStorage.getItem('theme') as ThemeMode || 'system';
+        const match = document.cookie.match(/(?:^|; )lvlv_theme=([^;]*)/);
+        const sharedMode = match ? decodeURIComponent(match[1]) as ThemeMode : null;
+        const legacyMode = localStorage.getItem('theme') as ThemeMode | null;
+        const mode = sharedMode || legacyMode || 'system';
+        if (!sharedMode) {
+            document.cookie = `lvlv_theme=${encodeURIComponent(mode)}; Domain=.otaoi.top; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
+        }
         setModeState(mode);
         setMode(mode);
     }, [])
@@ -56,6 +62,7 @@ function Footer() {
     const setMode = (mode: ThemeMode) => {
         setModeState(mode);
         localStorage.setItem('theme', mode);
+        document.cookie = `lvlv_theme=${encodeURIComponent(mode)}; Domain=.otaoi.top; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
         if (mode !== 'system' || (!('theme' in localStorage) && window.matchMedia(`(prefers-color-scheme: ${mode})`).matches)) {
             document.documentElement.setAttribute('data-color-mode', mode);
         } else {
@@ -67,6 +74,7 @@ function Footer() {
             }
         }
         window.dispatchEvent(new Event("colorSchemeChange"));
+        window.dispatchEvent(new CustomEvent("lvlv-theme-change", { detail: { theme: mode, effective: document.documentElement.getAttribute('data-color-mode') } }));
     };
     return (
         <footer>
