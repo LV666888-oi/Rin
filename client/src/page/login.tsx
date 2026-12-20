@@ -98,7 +98,6 @@ export function LoginPage() {
                     {
                         sitekey: TURNSTILE_SITE_KEY,
                         action: "login",
-                        size: "normal",
 
                         callback: (token) => {
                             setTurnstileToken(token);
