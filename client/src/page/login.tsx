@@ -16,6 +16,7 @@ declare global {
                 options: {
                     sitekey: string;
                     action: string;
+                    theme: "light" | "dark";
                     callback: (token: string) => void;
                     "expired-callback": () => void;
                     "error-callback": () => void;
@@ -82,6 +83,13 @@ export function LoginPage() {
 
         let script: HTMLScriptElement | null = null;
 
+        const getSiteTheme = (): "light" | "dark" =>
+            document.documentElement.getAttribute("data-color-mode") === "dark"
+                ? "dark"
+                : "light";
+
+        let activeTheme = getSiteTheme();
+
         const renderWidget = () => {
             if (
                 cancelled ||
@@ -98,6 +106,7 @@ export function LoginPage() {
                     {
                         sitekey: TURNSTILE_SITE_KEY,
                         action: "login",
+                        theme: getSiteTheme(),
 
                         callback: (token) => {
                             setTurnstileToken(token);
@@ -131,6 +140,34 @@ export function LoginPage() {
                 setError("人机验证加载失败，请刷新页面重试");
             }
         };
+
+        // Follow the site's footer theme selector without reloading the page.
+        const syncWidgetTheme = () => {
+            const nextTheme = getSiteTheme();
+            if (nextTheme === activeTheme) return;
+            activeTheme = nextTheme;
+
+            if (widgetIdRef.current && window.turnstile) {
+                try {
+                    window.turnstile.remove(widgetIdRef.current);
+                } catch (err) {
+                    console.error("Turnstile theme refresh failed:", err);
+                }
+                widgetIdRef.current = null;
+            }
+
+            widgetRendered = false;
+            setTurnstileToken("");
+            if (turnstileRef.current) turnstileRef.current.replaceChildren();
+            renderWidget();
+        };
+
+        window.addEventListener("colorSchemeChange", syncWidgetTheme);
+        const themeObserver = new MutationObserver(syncWidgetTheme);
+        themeObserver.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ["data-color-mode"],
+        });
 
         // Render immediately if Turnstile is already loaded.
         if (window.turnstile) {
@@ -171,6 +208,8 @@ export function LoginPage() {
 
         return () => {
             cancelled = true;
+            window.removeEventListener("colorSchemeChange", syncWidgetTheme);
+            themeObserver.disconnect();
 
             if (checkTimer) {
                 clearInterval(checkTimer);
