@@ -279,10 +279,10 @@ export function CommentService(): Hono {
                 return c.text('Human verification is required', 403);
             }
 
-            const turnstileSecret = env.TURNSTILE_SECRET_KEY;
+            const turnstileSecret = env.BLOG_ICP_VISIBLE_TURNSTILE_SECRET_KEY;
 
             if (!turnstileSecret) {
-                console.error("TURNSTILE_SECRET_KEY is missing");
+                console.error("BLOG_ICP_VISIBLE_TURNSTILE_SECRET_KEY is missing");
                 return c.text('Verification service unavailable', 500);
             }
 
