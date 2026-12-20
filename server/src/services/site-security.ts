@@ -81,6 +81,17 @@ function challengePage(returnTo: string) {
 </script></body></html>`;
 }
 
+export async function sharedBlockedResponse(request: Request, env: Env): Promise<Response | null> {
+  const path = new URL(request.url).pathname;
+  if (!env.SECURITY_DB || path === "/api/security/status" || path === "/api/security/blocked" || path === "/api/security/event") return null;
+  const ip = request.headers.get("CF-Connecting-IP") || "0.0.0.0";
+  const ipHash = await sha256(ip);
+  const row = await env.SECURITY_DB.prepare("SELECT 1 AS hit FROM blacklist WHERE target_type='ip' AND target_hash=? LIMIT 1").bind(ipHash).first();
+  if (!row) return null;
+  if (path.startsWith("/api/")) return new Response(JSON.stringify({ error: "blocked", blocked: true }), { status: 403, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+  return new Response(blockedPage(), { status: 403, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex,nofollow" } });
+}
+
 export function SiteSecurityService(): Hono<{ Bindings: Env; Variables: Variables }> {
   const app = new Hono<{ Bindings: Env; Variables: Variables }>();
   app.get("/status", async c => {
