@@ -107,8 +107,6 @@ export function buildWranglerObservabilityConfig(preview = false) {
     enabled = false
     head_sampling_rate = 1
     persist = true
-    [observability.issue_detection]
-    enabled = false
   `);
 }
 async function resolveR2BucketInfo(r2BucketName: string) {
