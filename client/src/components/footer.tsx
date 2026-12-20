@@ -77,20 +77,27 @@ function Footer() {
         window.dispatchEvent(new CustomEvent("lvlv-theme-change", { detail: { theme: mode, effective: document.documentElement.getAttribute('data-color-mode') } }));
     };
     useEffect(() => {
-        const syncSharedTheme = () => {
+        const readSharedMode = (): ThemeMode => {
             const match = document.cookie.match(/(?:^|; )lvlv_theme=([^;]*)/);
-            if (!match) return;
-            const mode = decodeURIComponent(match[1]) as ThemeMode;
-            setMode(mode);
+            return (match ? decodeURIComponent(match[1]) : localStorage.getItem('theme') || 'system') as ThemeMode;
         };
+        const syncSharedTheme = () => setMode(readSharedMode());
+        const syncSystemTheme = () => {
+            if (readSharedMode() === 'system') setMode('system');
+        };
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
         window.addEventListener('focus', syncSharedTheme);
         const handleVisibility = () => {
             if (!document.hidden) syncSharedTheme();
         };
         document.addEventListener('visibilitychange', handleVisibility);
+        if (media.addEventListener) media.addEventListener('change', syncSystemTheme);
+        else media.addListener(syncSystemTheme);
         return () => {
             window.removeEventListener('focus', syncSharedTheme);
             document.removeEventListener('visibilitychange', handleVisibility);
+            if (media.removeEventListener) media.removeEventListener('change', syncSystemTheme);
+            else media.removeListener(syncSystemTheme);
         };
     }, []);
 
