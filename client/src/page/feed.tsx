@@ -30,6 +30,7 @@ declare global {
         options: {
           sitekey: string;
           action: string;
+          theme?: "light" | "dark";
           callback: (token: string) => void;
           "expired-callback": () => void;
           "error-callback": () => void;
