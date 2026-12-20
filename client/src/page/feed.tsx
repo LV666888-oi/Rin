@@ -497,7 +497,6 @@ function CommentInput({
           {
             sitekey: TURNSTILE_SITE_KEY,
             action: "comment",
-            size: "normal",
 
             callback: (token) => {
               setTurnstileToken(token);
