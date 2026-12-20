@@ -260,7 +260,7 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
                     aria-checked={active === mode}
                     aria-label={mode === 'light' ? '浅色模式' : mode === 'dark' ? '深色模式' : '自动适应'}
                     title={mode === 'light' ? '浅色模式' : mode === 'dark' ? '深色模式' : '自动适应'}
-                    className={`relative z-[2] inline-flex h-10 w-10 items-center justify-center rounded-full border-0 bg-transparent text-neutral-500 dark:text-slate-300 ${active === mode ? 'text-neutral-900 dark:text-white' : ''}`}
+                    className={`relative z-[2] flex h-10 w-full min-w-0 items-center justify-center justify-self-stretch rounded-full border-0 bg-transparent text-neutral-500 dark:text-slate-300 ${active === mode ? 'text-neutral-900 dark:text-white' : ''}`}
                     onKeyDown={(event) => {
                         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
                         event.preventDefault();
@@ -269,7 +269,13 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
                         ref.current?.querySelectorAll<HTMLButtonElement>('[data-theme-option]')[index]?.focus();
                     }}
                 >
-                    <i className={mode === 'light' ? 'ri-sun-line' : mode === 'dark' ? 'ri-moon-line' : 'ri-computer-line'} />
+                    {mode === 'light' ? (
+                        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42" /></svg>
+                    ) : mode === 'dark' ? (
+                        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.6 8.6 0 1 0 20.2 15.4Z" /></svg>
+                    ) : (
+                        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" /></svg>
+                    )}
                 </button>
             ))}
         </div>
