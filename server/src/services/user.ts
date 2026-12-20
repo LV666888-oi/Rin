@@ -13,6 +13,24 @@ import {
 } from "../errors";
 
 
+
+// Count failed OAuth sign-in attempts in the shared security center without storing OAuth tokens.
+async function recordLoginFailure(c: AppContext): Promise<void> {
+    try {
+        const securityDb = c.env.SECURITY_DB;
+        if (!securityDb) return;
+        const ip = c.req.header("CF-Connecting-IP") || "0.0.0.0";
+        const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+        const ipHash = Array.from(new Uint8Array(bytes)).map(v => v.toString(16).padStart(2, "0")).join("");
+        const siteId = new URL(c.req.url).hostname.toLowerCase() === "icp.otaoi.top" ? "icp" : "blog";
+        await securityDb.prepare(
+            "INSERT INTO site_login_failures(site_id,ip,ip_hash,failed_count,last_attempt,last_path) VALUES(?,?,?,1,strftime('%Y-%m-%dT%H:%M:%fZ','now'),?) ON CONFLICT(site_id,ip_hash) DO UPDATE SET ip=excluded.ip,failed_count=site_login_failures.failed_count+1,last_attempt=excluded.last_attempt,last_path=excluded.last_path"
+        ).bind(siteId, ip, ipHash, c.req.path).run();
+    } catch (error) {
+        console.error("Failed to record shared OAuth login failure", error);
+    }
+}
+
 /** Constant-time string comparison for one-shot tokens such as OAuth state. */
 function timingSafeEqual(a: string, b: string) {
     const left = new TextEncoder().encode(a);
@@ -106,26 +124,53 @@ export function UserService(): Hono {
         // Verify state to prevent CSRF attacks. A missing parameter or a
         // missing/stale cookie must never be treated as a match.
         const stateParam = typeof query.state === 'string' ? query.state : '';
-        if (!stateParam || !stateCookie || !timingSafeEqual(stateParam, stateCookie)) {
+        if (query.error || !stateParam || !stateCookie || !timingSafeEqual(stateParam, stateCookie)) {
+            await recordLoginFailure(c);
             throw new BadRequestError('Invalid state parameter');
         }
 
         // Exchange code for access token
-        const gh_token = await profileAsync(c, 'user_oauth_authorize', () => oauth2.authorize("GitHub", query.code));
+        let gh_token: any;
+        try {
+            gh_token = await profileAsync(c, 'user_oauth_authorize', () => oauth2.authorize("GitHub", query.code));
+        } catch {
+            await recordLoginFailure(c);
+            throw new BadRequestError('Failed to authorize with GitHub');
+        }
         if (!gh_token) {
+            await recordLoginFailure(c);
             throw new BadRequestError('Failed to authorize with GitHub');
         }
 
         // Request https://api.github.com/user for user info
-        const response = await profileAsync(c, 'user_github_fetch', () => fetch("https://api.github.com/user", {
-            headers: {
-                Authorization: `Bearer ${gh_token.accessToken}`,
-                Accept: "application/json",
-                "User-Agent": "rin"
-            },
-        }));
-
-        const user: any = await profileAsync(c, 'user_github_parse', () => response.json());
+        let response: Response;
+        try {
+            response = await profileAsync(c, 'user_github_fetch', () => fetch("https://api.github.com/user", {
+                headers: {
+                    Authorization: `Bearer ${gh_token.accessToken}`,
+                    Accept: "application/json",
+                    "User-Agent": "rin"
+                },
+            }));
+        } catch {
+            await recordLoginFailure(c);
+            throw new BadRequestError('Failed to fetch GitHub profile');
+        }
+        if (!response.ok) {
+            await recordLoginFailure(c);
+            throw new BadRequestError('Failed to fetch GitHub profile');
+        }
+        let user: any;
+        try {
+            user = await profileAsync(c, 'user_github_parse', () => response.json());
+        } catch {
+            await recordLoginFailure(c);
+            throw new BadRequestError('Failed to parse GitHub profile');
+        }
+        if (!user?.id) {
+            await recordLoginFailure(c);
+            throw new BadRequestError('GitHub profile is incomplete');
+        }
         const profile: {
             openid: string;
             username: string;
@@ -165,6 +210,7 @@ export function UserService(): Hono {
 
             const result = await profileAsync(c, 'user_insert', () => db.insert(users).values(profile).returning({ insertedId: users.id }));
             if (!result || result.length === 0) {
+                await recordLoginFailure(c);
                 throw new InternalServerError('Failed to register user');
             }
 
