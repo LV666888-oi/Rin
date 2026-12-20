@@ -88,7 +88,7 @@ export default function WebsiteSecurityStatus() {
               } else if (result.blocked) {
                 location.replace("/api/security/blocked");
               } else {
-                challenge("widget_error");
+                if (active) location.assign("/api/security/challenge?return=" + encodeURIComponent(location.pathname + location.search + location.hash));
               }
             } catch {
               challenge("widget_error");
