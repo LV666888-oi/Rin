@@ -198,7 +198,15 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
                 const state = drag.current;
                 if (!state || state.pointerId !== event.pointerId) return;
                 if (Math.abs(event.clientX - state.startX) > 4) state.moved = true;
-                if (state.moved) setPreview(at(event.clientX));
+                if (state.moved) {
+                    const next = at(event.clientX);
+                    setPreview(next);
+                    const effective = next === 'system'
+                        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                        : next;
+                    document.documentElement.setAttribute('data-color-mode', effective);
+                    window.dispatchEvent(new Event("colorSchemeChange"));
+                }
             }}
             onPointerUp={(event) => {
                 const state = drag.current;
@@ -212,6 +220,11 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
             onPointerCancel={() => {
                 drag.current = null;
                 setPreview(null);
+                const effective = current === 'system'
+                    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                    : current;
+                document.documentElement.setAttribute('data-color-mode', effective);
+                window.dispatchEvent(new Event("colorSchemeChange"));
             }}
             onClick={(event) => {
                 if (ignoreClick.current) {
