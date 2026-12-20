@@ -35,18 +35,16 @@ async function makeSession(ipHash: string, secret: string) {
   const payload = b64url(new TextEncoder().encode(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + TTL_SECONDS, ip: ipHash, sid: sessionId })));
   return { value: payload + "." + await sign(payload, secret), sessionId };
 }
-async function validSession(c: any, secret: string, ipHash: string): Promise<boolean> {
+async function sessionRemaining(c: any, secret: string, ipHash: string): Promise<number> {
   try {
     const [payload, signature] = (getCookie(c, COOKIE_NAME) || "").split(".");
-    if (!payload || !signature || signature !== await sign(payload, secret)) return false;
+    if (!payload || !signature || signature !== await sign(payload, secret)) return 0;
     const data = JSON.parse(new TextDecoder().decode(decode64url(payload)));
-    return Number(data.exp) > Math.floor(Date.now() / 1000) && data.ip === ipHash;
-  } catch { return false; }
+    const remaining = Number(data.exp) - Math.floor(Date.now() / 1000);
+    return data.ip === ipHash && remaining > 0 ? remaining : 0;
+  } catch { return 0; }
 }
-async function isBlocked(c: any, ipHash: string): Promise<boolean> {
-  if (!c.env.SECURITY_DB) return false;
-  return !!(await c.env.SECURITY_DB.prepare("SELECT 1 AS hit FROM blacklist WHERE target_type='ip' AND target_hash=? LIMIT 1").bind(ipHash).first());
-}
+
 function agent(ua: string) {
   return {
     browser: /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /MicroMessenger/.test(ua) ? "微信内置浏览器" : "Other",
@@ -96,7 +94,8 @@ export function SiteSecurityService(): Hono<{ Bindings: Env; Variables: Variable
     if (!c.env.SECURITY_DB || !c.env.BLOG_ICP_TURNSTILE_SECRET_KEY) return c.json({ error: "security_not_configured" }, 503);
     const ip = ipAddress(c), ipHash = await sha256(ip);
     if (await isBlocked(c, ipHash)) return c.json({ verified: false, blocked: true }, 403);
-    return c.json({ verified: await validSession(c, c.env.BLOG_ICP_TURNSTILE_SECRET_KEY, ipHash) });
+    const expiresIn = await sessionRemaining(c, c.env.BLOG_ICP_TURNSTILE_SECRET_KEY, ipHash);
+    return c.json({ verified: expiresIn > 0, expiresIn });
   });
   app.post("/verify", async c => {
     if (!c.env.SECURITY_DB || !c.env.BLOG_ICP_TURNSTILE_SECRET_KEY) return c.json({ error: "security_not_configured" }, 503);
