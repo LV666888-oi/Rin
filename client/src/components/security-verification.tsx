@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 
 const SITE_KEY = "0x4AAAAAAGKowduOW9jDZSdd";
-type WidgetId = string | number;
+type WidgetId = string;
 type TurnstileApi = {
   render: (target: HTMLElement, options: Record<string, unknown>) => WidgetId;
   execute: (widgetId: WidgetId) => void;
   remove?: (widgetId: WidgetId) => void;
 };
-declare global {
-  interface Window { turnstile?: TurnstileApi; }
+function turnstileApi(): TurnstileApi | undefined {
+  return (window as unknown as { turnstile?: TurnstileApi }).turnstile;
 }
 
 export default function WebsiteSecurityStatus() {
@@ -45,7 +45,7 @@ export default function WebsiteSecurityStatus() {
         }
         if (!statusResponse.ok && statusResponse.status !== 503) throw new Error("security_status_failed");
 
-        if (!window.turnstile) {
+        if (!turnstileApi()) {
           await new Promise<void>((resolve, reject) => {
             const existing = document.querySelector<HTMLScriptElement>("script[data-lvlv-turnstile]");
             const script = existing || document.createElement("script");
@@ -59,17 +59,17 @@ export default function WebsiteSecurityStatus() {
               script.dataset.lvlvTurnstile = "true";
               document.head.appendChild(script);
             }
-            if (window.turnstile) { window.clearTimeout(timer); resolve(); }
+            if (turnstileApi()) { window.clearTimeout(timer); resolve(); }
           });
         }
-        if (!active || !window.turnstile) throw new Error("turnstile_unavailable");
+        if (!active || !turnstileApi()) throw new Error("turnstile_unavailable");
 
         const host = document.createElement("div");
         host.setAttribute("aria-hidden", "true");
         host.style.cssText = "position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;left:-10000px;top:-10000px";
         document.body.appendChild(host);
 
-        widgetId = window.turnstile.render(host, {
+        widgetId = turnstileApi()!.render(host, {
           sitekey: SITE_KEY,
           action: "site_access",
           size: "invisible",
@@ -97,7 +97,7 @@ export default function WebsiteSecurityStatus() {
           "error-callback": () => { challenge("widget_error"); return true; },
           "expired-callback": () => { challenge("expired"); },
         });
-        window.turnstile.execute(widgetId);
+        turnstileApi()!.execute(widgetId);
       } catch {
         challenge("load_failed");
       }
@@ -107,7 +107,7 @@ export default function WebsiteSecurityStatus() {
     return () => {
       active = false;
       if (widgetId !== null) {
-        try { window.turnstile?.remove?.(widgetId); } catch {}
+        try { turnstileApi()?.remove?.(widgetId); } catch {}
       }
     };
   }, []);
