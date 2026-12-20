@@ -65,7 +65,7 @@ export default function WebsiteSecurityStatus() {
 
         const host = document.createElement("div");
         host.setAttribute("aria-hidden", "true");
-        host.style.cssText = "position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;left:-10000px;top:-10000px";
+        host.style.cssText = "position:fixed;width:1px;height:1px;overflow:visible;opacity:1;pointer-events:auto;right:12px;bottom:12px;z-index:2147483000";
         document.body.appendChild(host);
 
         widgetId = turnstileApi()!.render(host, {
