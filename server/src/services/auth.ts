@@ -110,6 +110,7 @@ export function PasswordAuthService(): Hono<{
         };
 
         if (!username || !password) {
+            await recordLoginFailure(c);
             throw new BadRequestError('Username and password are required');
         }
 
@@ -122,6 +123,7 @@ export function PasswordAuthService(): Hono<{
 
         // Require Turnstile token
         if (!turnstileToken || typeof turnstileToken !== 'string') {
+            await recordLoginFailure(c);
             throw new ForbiddenError('Human verification required');
         }
 
@@ -137,6 +139,7 @@ export function PasswordAuthService(): Hono<{
         );
 
         if (!verified) {
+            await recordLoginFailure(c);
             throw new ForbiddenError('Human verification failed');
         }
 
