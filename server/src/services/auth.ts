@@ -10,6 +10,24 @@ import {
     InternalServerError,
 } from "../errors";
 
+
+// Aggregate failed password attempts by site and IP. Passwords and usernames are never stored.
+async function recordLoginFailure(c: AppContext): Promise<void> {
+    try {
+        const securityDb = c.env.SECURITY_DB;
+        if (!securityDb) return;
+        const ip = c.req.header("CF-Connecting-IP") || "0.0.0.0";
+        const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+        const ipHash = Array.from(new Uint8Array(bytes)).map(v => v.toString(16).padStart(2, "0")).join("");
+        const siteId = new URL(c.req.url).hostname.toLowerCase() === "icp.otaoi.top" ? "icp" : "blog";
+        await securityDb.prepare(
+            "INSERT INTO site_login_failures(site_id,ip,ip_hash,failed_count,last_attempt,last_path) VALUES(?,?,?,1,strftime('%Y-%m-%dT%H:%M:%fZ','now'),?) ON CONFLICT(site_id,ip_hash) DO UPDATE SET ip=excluded.ip,failed_count=site_login_failures.failed_count+1,last_attempt=excluded.last_attempt,last_path=excluded.last_path"
+        ).bind(siteId, ip, ipHash, c.req.path).run();
+    } catch (error) {
+        console.error("Failed to record shared login failure", error);
+    }
+}
+
 // Hash password using SHA-256
 async function hashPassword(password: string): Promise<string> {
     const encoder = new TextEncoder();
@@ -146,6 +164,7 @@ export function PasswordAuthService(): Hono<{
             );
 
             if (hashedPassword !== expectedHash) {
+                await recordLoginFailure(c);
                 throw new ForbiddenError('Invalid credentials');
             }
 
@@ -235,10 +254,12 @@ export function PasswordAuthService(): Hono<{
         );
 
         if (!user || !user.password) {
+            await recordLoginFailure(c);
             throw new ForbiddenError('Invalid credentials');
         }
 
         if (user.password !== hashedPassword) {
+            await recordLoginFailure(c);
             throw new ForbiddenError('Invalid credentials');
         }
 
