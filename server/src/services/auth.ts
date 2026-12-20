@@ -115,7 +115,7 @@ export function PasswordAuthService(): Hono<{
         }
 
         // Require Turnstile secret
-        const turnstileSecret = env.TURNSTILE_SECRET_KEY;
+        const turnstileSecret = env.BLOG_ICP_VISIBLE_TURNSTILE_SECRET_KEY;
 
         if (!turnstileSecret) {
             throw new InternalServerError('Turnstile secret is not configured');
