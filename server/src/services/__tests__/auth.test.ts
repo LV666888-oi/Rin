@@ -46,7 +46,7 @@ describe("PasswordAuthService", () => {
     env = createMockEnv({
       ADMIN_USERNAME: "admin",
       ADMIN_PASSWORD: "admin123",
-      TURNSTILE_SECRET_KEY: testSecret,
+      BLOG_ICP_VISIBLE_TURNSTILE_SECRET_KEY: testSecret,
     });
 
     // Setup Hono app with mock db
@@ -208,7 +208,7 @@ describe("PasswordAuthService", () => {
       const envNoCreds = createMockEnv({
         ADMIN_USERNAME: "",
         ADMIN_PASSWORD: "",
-        TURNSTILE_SECRET_KEY: testSecret,
+        BLOG_ICP_VISIBLE_TURNSTILE_SECRET_KEY: testSecret,
       });
 
       const honoAppNoCreds = new Hono<{
