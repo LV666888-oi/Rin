@@ -18,10 +18,12 @@ export default function WebsiteSecurityStatus() {
     let active = true;
     let widgetId: WidgetId | null = null;
     let redirecting = false;
+    let verificationTimer: number | null = null;
 
     const challenge = (reason: string) => {
       if (redirecting) return;
       redirecting = true;
+      if (verificationTimer !== null) window.clearTimeout(verificationTimer);
       fetch("/api/security/event", {
         method: "POST", credentials: "same-origin", keepalive: true,
         headers: { "Content-Type": "application/json" },
@@ -75,6 +77,8 @@ export default function WebsiteSecurityStatus() {
           appearance: "interaction-only",
           execution: "execute",
           callback: async (token: string) => {
+            if (verificationTimer !== null) window.clearTimeout(verificationTimer);
+            verificationTimer = null;
             try {
               const response = await fetch("/api/security/verify", {
                 method: "POST", credentials: "same-origin",
@@ -98,6 +102,7 @@ export default function WebsiteSecurityStatus() {
           "expired-callback": () => { challenge("expired"); },
         });
         turnstileApi()!.execute(widgetId);
+        verificationTimer = window.setTimeout(() => challenge("verification_timeout"), 15000);
       } catch {
         challenge("load_failed");
       }
@@ -106,6 +111,7 @@ export default function WebsiteSecurityStatus() {
     void start();
     return () => {
       active = false;
+      if (verificationTimer !== null) window.clearTimeout(verificationTimer);
       if (widgetId !== null) {
         try { turnstileApi()?.remove?.(widgetId); } catch {}
       }
