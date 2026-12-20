@@ -41,7 +41,7 @@ declare global {
   }
 }
 
-const TURNSTILE_SITE_KEY = "0x4AAAAAAGKowduOW9jDZSdd";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAG4uZheePXsHNl25";
 const TURNSTILE_SCRIPT_URL =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
@@ -497,6 +497,7 @@ function CommentInput({
           {
             sitekey: TURNSTILE_SITE_KEY,
             action: "comment",
+            size: "normal",
 
             callback: (token) => {
               setTurnstileToken(token);
