@@ -178,17 +178,42 @@ function Spliter() {
 }
 function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (mode: ThemeMode) => void }) {
     const ref = useRef<HTMLDivElement | null>(null);
-    const drag = useRef<{ pointerId: number; startX: number; moved: boolean } | null>(null);
+    const drag = useRef<{ pointerId: number; startX: number; moved: boolean; captured: boolean } | null>(null);
     const ignoreClick = useRef(false);
     const [preview, setPreview] = useState<ThemeMode | null>(null);
+    const [offset, setOffset] = useState(2.667);
     const options: ThemeMode[] = ['light', 'system', 'dark'];
     const active = preview || current;
-    const travel = (144 - 8) / 3;
-    const offset = options.indexOf(active) * travel + (travel - 40) / 2;
+    const buttonCenters = () => {
+        const root = ref.current;
+        if (!root) return null;
+        const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-theme-option]'));
+        if (buttons.length !== 3) return null;
+        return buttons.map((button) => {
+            const rect = button.getBoundingClientRect();
+            return rect.left + rect.width / 2;
+        });
+    };
+    const updateOffset = () => {
+        const root = ref.current;
+        const centers = buttonCenters();
+        if (!root || !centers) return;
+        const rect = root.getBoundingClientRect();
+        setOffset(centers[options.indexOf(active)] - (rect.left + 4 + 20));
+    };
+    useEffect(() => {
+        updateOffset();
+        window.addEventListener('resize', updateOffset);
+        return () => window.removeEventListener('resize', updateOffset);
+    }, [active]);
     const at = (clientX: number) => {
-        const rect = ref.current?.getBoundingClientRect();
-        if (!rect) return current;
-        return options[Math.min(2, Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * 3)))];
+        const centers = buttonCenters();
+        if (!centers) return current;
+        let nearest = 0;
+        for (let i = 1; i < centers.length; i += 1) {
+            if (Math.abs(clientX - centers[i]) < Math.abs(clientX - centers[nearest])) nearest = i;
+        }
+        return options[nearest];
     };
     return (
         <div
@@ -198,44 +223,38 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
             className="relative grid h-12 w-36 grid-cols-3 items-center rounded-full border border-white/40 bg-white/20 p-[3px] shadow-lg shadow-slate-900/10 backdrop-blur-2xl dark:border-slate-400/20 dark:bg-slate-800/40"
             onPointerDown={(event) => {
                 if (event.button !== undefined && event.button !== 0) return;
-                drag.current = { pointerId: event.pointerId, startX: event.clientX, moved: false };
-                event.currentTarget.setPointerCapture?.(event.pointerId);
+                drag.current = { pointerId: event.pointerId, startX: event.clientX, moved: false, captured: false };
             }}
             onPointerMove={(event) => {
                 const state = drag.current;
                 if (!state || state.pointerId !== event.pointerId) return;
-                if (Math.abs(event.clientX - state.startX) > 4) state.moved = true;
-                if (state.moved) {
-                    const next = at(event.clientX);
-                    setPreview(next);
-                    const effective = next === 'system'
-                        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-                        : next;
-                    if (document.documentElement.getAttribute('data-color-mode') !== effective) {
-                        document.documentElement.setAttribute('data-color-mode', effective);
-                        window.dispatchEvent(new Event("colorSchemeChange"));
+                if (Math.abs(event.clientX - state.startX) > 6) {
+                    state.moved = true;
+                    if (!state.captured) {
+                        try {
+                            event.currentTarget.setPointerCapture(event.pointerId);
+                            state.captured = true;
+                        } catch { /* pointer capture is optional; keep normal touch behavior */ }
                     }
                 }
+                if (state.moved) setPreview(at(event.clientX));
             }}
             onPointerUp={(event) => {
                 const state = drag.current;
                 if (!state || state.pointerId !== event.pointerId) return;
-                const next = at(event.clientX);
                 drag.current = null;
-                setPreview(null);
-                onChange(next);
-                ignoreClick.current = true;
+                if (state.moved) {
+                    const next = at(event.clientX);
+                    setPreview(null);
+                    onChange(next);
+                    ignoreClick.current = true;
+                } else {
+                    setPreview(null);
+                }
             }}
             onPointerCancel={() => {
                 drag.current = null;
                 setPreview(null);
-                const effective = current === 'system'
-                    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-                    : current;
-                if (document.documentElement.getAttribute('data-color-mode') !== effective) {
-                    document.documentElement.setAttribute('data-color-mode', effective);
-                    window.dispatchEvent(new Event("colorSchemeChange"));
-                }
             }}
             onClick={(event) => {
                 if (ignoreClick.current) {
@@ -270,7 +289,7 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
                     }}
                 >
                     {mode === 'light' ? (
-                        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42" /></svg>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" /></svg>
                     ) : mode === 'dark' ? (
                         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.6 8.6 0 1 0 20.2 15.4Z" /></svg>
                     ) : (
