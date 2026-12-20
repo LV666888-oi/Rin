@@ -76,6 +76,24 @@ function Footer() {
         window.dispatchEvent(new Event("colorSchemeChange"));
         window.dispatchEvent(new CustomEvent("lvlv-theme-change", { detail: { theme: mode, effective: document.documentElement.getAttribute('data-color-mode') } }));
     };
+    useEffect(() => {
+        const syncSharedTheme = () => {
+            const match = document.cookie.match(/(?:^|; )lvlv_theme=([^;]*)/);
+            if (!match) return;
+            const mode = decodeURIComponent(match[1]) as ThemeMode;
+            setMode(mode);
+        };
+        window.addEventListener('focus', syncSharedTheme);
+        const handleVisibility = () => {
+            if (!document.hidden) syncSharedTheme();
+        };
+        document.addEventListener('visibilitychange', handleVisibility);
+        return () => {
+            window.removeEventListener('focus', syncSharedTheme);
+            document.removeEventListener('visibilitychange', handleVisibility);
+        };
+    }, []);
+
     return (
         <footer>
             <Helmet>
