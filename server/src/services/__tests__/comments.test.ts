@@ -21,7 +21,7 @@ describe("CommentService", () => {
         app = ctx.app;
         clientConfig = ctx.clientConfig;
         await seedTestData(sqlite);
-        env.TURNSTILE_SECRET_KEY = "test-turnstile-secret" as any;
+        env.BLOG_ICP_VISIBLE_TURNSTILE_SECRET_KEY = "test-turnstile-secret" as any;
         globalThis.fetch = mock(async (input: RequestInfo | URL) => {
             if (String(input).includes("challenges.cloudflare.com/turnstile/v0/siteverify")) {
                 return Response.json({
