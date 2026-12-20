@@ -224,7 +224,7 @@ export function LoginPage() {
                 widgetIdRef.current = null;
             }
         };
-    }, []);
+    }, [authStatus.password]);
 
     // Handle login.
     const handleLogin = async () => {
