@@ -241,6 +241,53 @@ jobs:
           echo "Resolved deployment URL: ${URL}"
           echo "url=${URL}" >> $GITHUB_OUTPUT
 
+      - name: Preserve Worker observability logs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_NAME: ${{ steps.config.outputs.worker_name }}
+        run: |
+          node --input-type=module <<'NODE'
+          const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const worker = process.env.WORKER_NAME;
+          const token = process.env.CLOUDFLARE_API_TOKEN;
+          if (!account || !worker || !token) throw new Error("Missing Cloudflare deployment credentials or Worker name.");
+          const endpoint = `https://api.cloudflare.com/client/v4/accounts/${account}/workers/scripts/${worker}/settings`;
+          let lastError;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+              const headers = { Authorization: `Bearer ${token}` };
+              const currentResponse = await fetch(endpoint, { headers });
+              const current = await currentResponse.json();
+              if (!currentResponse.ok || current.success !== true) throw new Error(JSON.stringify(current.errors || current));
+              const obs = current.result?.observability || {};
+              const settings = {
+                observability: {
+                  ...obs,
+                  enabled: true,
+                  logs: { ...(obs.logs || {}), enabled: true, persist: true, invocation_logs: true },
+                  issues: { ...(obs.issues || {}), enabled: true },
+                  traces: { ...(obs.traces || {}), enabled: false }
+                }
+              };
+              const form = new FormData();
+              form.append("settings", new Blob([JSON.stringify(settings)], { type: "application/json" }));
+              const updateResponse = await fetch(endpoint, { method: "PATCH", headers, body: form });
+              const updated = await updateResponse.json();
+              if (!updateResponse.ok || updated.success !== true || updated.result?.observability?.enabled !== true || updated.result?.observability?.logs?.enabled !== true) {
+                throw new Error(JSON.stringify(updated.errors || updated));
+              }
+              console.log(`Worker ${worker}: observability logs enabled and persisted.`);
+              process.exit(0);
+            } catch (error) {
+              lastError = error;
+              console.warn(`Observability update attempt ${attempt}/3 failed:`, String(error));
+              if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 1500 * attempt));
+            }
+          }
+          throw lastError;
+          NODE
+
       - name: Comment on PR
         if: needs.prepare.outputs.pr_number != '0'
         uses: actions/github-script@v7
