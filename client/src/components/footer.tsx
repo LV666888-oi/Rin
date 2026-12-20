@@ -199,12 +199,23 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
         const centers = buttonCenters();
         if (!root || !centers) return;
         const rect = root.getBoundingClientRect();
-        setOffset(centers[options.indexOf(active)] - (rect.left + 4 + 20));
+        const thumb = root.querySelector<HTMLElement>('span[aria-hidden="true"]');
+        const thumbWidth = thumb?.getBoundingClientRect().width || 40;
+        setOffset(centers[options.indexOf(active)] - (rect.left + root.clientLeft + 4 + thumbWidth / 2));
     };
     useEffect(() => {
+        const root = ref.current;
         updateOffset();
         window.addEventListener('resize', updateOffset);
-        return () => window.removeEventListener('resize', updateOffset);
+        const observer = typeof ResizeObserver !== 'undefined' && root ? new ResizeObserver(updateOffset) : null;
+        if (observer && root) {
+            observer.observe(root);
+            root.querySelectorAll('[data-theme-option]').forEach((button) => observer.observe(button));
+        }
+        return () => {
+            window.removeEventListener('resize', updateOffset);
+            observer?.disconnect();
+        };
     }, [active]);
     const at = (clientX: number) => {
         const centers = buttonCenters();
@@ -220,7 +231,7 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
             ref={ref}
             role="radiogroup"
             aria-label="页面外观"
-            className="relative grid h-12 w-36 grid-cols-3 items-center rounded-full border border-white/40 bg-white/20 p-[3px] shadow-lg shadow-slate-900/10 backdrop-blur-2xl dark:border-slate-400/20 dark:bg-slate-800/40"
+            className="relative grid h-12 w-36 grid-cols-3 items-center rounded-full border border-white/40 bg-white/20 p-[3px] shadow-lg shadow-slate-900/10 backdrop-blur-2xl touch-pan-y select-none dark:border-slate-400/20 dark:bg-slate-800/40"
             onPointerDown={(event) => {
                 if (event.button !== undefined && event.button !== 0) return;
                 drag.current = { pointerId: event.pointerId, startX: event.clientX, moved: false, captured: false };
@@ -267,7 +278,7 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
         >
             <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-[4px] top-[3px] z-[1] h-10 w-10 rounded-full border border-white/40 bg-white/30 shadow-md shadow-slate-900/10 backdrop-blur-xl transition-transform duration-500 dark:border-slate-200/20 dark:bg-slate-400/20"
+                className="pointer-events-none absolute left-[4px] top-[3px] z-[1] box-border h-10 w-10 rounded-full border border-white/40 bg-white/30 shadow-md shadow-slate-900/10 backdrop-blur-xl transition-transform duration-500 dark:border-slate-200/20 dark:bg-slate-400/20"
                 style={{ transform: `translateX(${offset}px)` }}
             />
             {options.map((mode) => (
@@ -279,7 +290,7 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
                     aria-checked={active === mode}
                     aria-label={mode === 'light' ? '浅色模式' : mode === 'dark' ? '深色模式' : '自动适应'}
                     title={mode === 'light' ? '浅色模式' : mode === 'dark' ? '深色模式' : '自动适应'}
-                    className={`relative z-[2] flex h-10 w-full min-w-0 items-center justify-center justify-self-stretch rounded-full border-0 bg-transparent text-neutral-500 dark:text-slate-300 ${active === mode ? 'text-neutral-900 dark:text-white' : ''}`}
+                    className={`relative z-[2] flex h-10 w-full min-w-0 items-center justify-center justify-self-stretch rounded-full border-0 bg-transparent text-neutral-500 touch-manipulation dark:text-slate-300 ${active === mode ? 'text-neutral-900 dark:text-white' : ''}`}
                     onKeyDown={(event) => {
                         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
                         event.preventDefault();
