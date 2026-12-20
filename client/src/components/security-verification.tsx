@@ -77,6 +77,7 @@ export default function WebsiteSecurityStatus() {
           appearance: "interaction-only",
           execution: "execute",
           callback: async (token: string) => {
+            if (redirecting) return;
             if (verificationTimer !== null) window.clearTimeout(verificationTimer);
             verificationTimer = null;
             try {
