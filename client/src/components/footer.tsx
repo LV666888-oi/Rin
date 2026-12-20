@@ -139,11 +139,7 @@ function Footer() {
                         吕ICP备20261112号
                     </a>
                 </p>
-                <div className="w-fit-content inline-flex rounded-full border border-zinc-200 p-[3px] dark:border-zinc-700">
-                    <ThemeButton mode='light' current={modeState} label="Toggle light mode" icon="ri-sun-line" onClick={setMode} />
-                    <ThemeButton mode='system' current={modeState} label="Toggle system mode" icon="ri-computer-line" onClick={setMode} />
-                    <ThemeButton mode='dark' current={modeState} label="Toggle dark mode" icon="ri-moon-line" onClick={setMode} />
-                </div>
+                <ThemeSwitcher current={modeState} onChange={setMode} />
             </div>
         </footer>
     );
@@ -155,16 +151,87 @@ function Spliter() {
         </span>
     )
 }
-function ThemeButton({ current, mode, label, icon, onClick }: { current: ThemeMode, label: string, mode: ThemeMode, icon: string, onClick: (mode: ThemeMode) => void }) {
+function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (mode: ThemeMode) => void }) {
+    const ref = useRef<HTMLDivElement | null>(null);
+    const drag = useRef<{ pointerId: number; startX: number; moved: boolean } | null>(null);
+    const ignoreClick = useRef(false);
+    const [preview, setPreview] = useState<ThemeMode | null>(null);
+    const options: ThemeMode[] = ['light', 'system', 'dark'];
+    const active = preview || current;
+    const travel = (144 - 8) / 3;
+    const offset = options.indexOf(active) * travel + (travel - 40) / 2;
+    const at = (clientX: number) => {
+        const rect = ref.current?.getBoundingClientRect();
+        if (!rect) return current;
+        return options[Math.min(2, Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * 3)))];
+    };
     return (
-        <button
-            aria-label={label}
-            type="button"
-            onClick={() => onClick(mode)}
-            className={`rounded-inherit inline-flex h-[32px] w-[32px] items-center justify-center border-0 t-primary ${current === mode ? "bg-w rounded-full shadow-xl shadow-light" : ""}`}
+        <div
+            ref={ref}
+            role="radiogroup"
+            aria-label="页面外观"
+            className="relative grid h-12 w-36 grid-cols-3 items-center rounded-full border border-white/40 bg-white/20 p-[3px] shadow-lg shadow-slate-900/10 backdrop-blur-2xl dark:border-slate-400/20 dark:bg-slate-800/40"
+            onPointerDown={(event) => {
+                if (event.button !== undefined && event.button !== 0) return;
+                drag.current = { pointerId: event.pointerId, startX: event.clientX, moved: false };
+                event.currentTarget.setPointerCapture?.(event.pointerId);
+            }}
+            onPointerMove={(event) => {
+                const state = drag.current;
+                if (!state || state.pointerId !== event.pointerId) return;
+                if (Math.abs(event.clientX - state.startX) > 4) state.moved = true;
+                if (state.moved) setPreview(at(event.clientX));
+            }}
+            onPointerUp={(event) => {
+                const state = drag.current;
+                if (!state || state.pointerId !== event.pointerId) return;
+                const next = at(event.clientX);
+                drag.current = null;
+                setPreview(null);
+                onChange(next);
+                ignoreClick.current = true;
+            }}
+            onPointerCancel={() => {
+                drag.current = null;
+                setPreview(null);
+            }}
+            onClick={(event) => {
+                if (ignoreClick.current) {
+                    ignoreClick.current = false;
+                    return;
+                }
+                const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-theme-option]');
+                if (button) onChange(button.dataset.themeOption as ThemeMode);
+            }}
         >
-            <i className={`${icon}`} />
-        </button>
-    )
+            <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-[4px] top-[3px] z-[1] h-10 w-10 rounded-full border border-white/40 bg-white/30 shadow-md shadow-slate-900/10 backdrop-blur-xl transition-transform duration-500 dark:border-slate-200/20 dark:bg-slate-400/20"
+                style={{ transform: `translateX(${offset}px)` }}
+            />
+            {options.map((mode) => (
+                <button
+                    key={mode}
+                    type="button"
+                    role="radio"
+                    data-theme-option={mode}
+                    aria-checked={active === mode}
+                    aria-label={mode === 'light' ? '浅色模式' : mode === 'dark' ? '深色模式' : '自动适应'}
+                    title={mode === 'light' ? '浅色模式' : mode === 'dark' ? '深色模式' : '自动适应'}
+                    className={`relative z-[2] inline-flex h-10 w-10 items-center justify-center rounded-full border-0 bg-transparent text-neutral-500 dark:text-slate-300 ${active === mode ? 'text-neutral-900 dark:text-white' : ''}`}
+                    onKeyDown={(event) => {
+                        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                        event.preventDefault();
+                        const index = (options.indexOf(current) + (event.key === 'ArrowRight' ? 1 : 2)) % 3;
+                        onChange(options[index]);
+                        ref.current?.querySelectorAll<HTMLButtonElement>('[data-theme-option]')[index]?.focus();
+                    }}
+                >
+                    <i className={mode === 'light' ? 'ri-sun-line' : mode === 'dark' ? 'ri-moon-line' : 'ri-computer-line'} />
+                </button>
+            ))}
+        </div>
+    );
 }
+
 export default Footer;
