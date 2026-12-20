@@ -138,7 +138,8 @@ export function SiteSecurityService(): Hono<{ Bindings: Env; Variables: Variable
     const requested = new URL(c.req.url).searchParams.get("return") || "/";
     const safe = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/";
     const nonce = crypto.randomUUID().replace(/-/g, "");
-    return c.html(challengePage(nonce, safe), 200, { "Cache-Control": "no-store" });
+    const policy = "default-src 'none'; script-src 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'nonce-" + nonce + "' https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; img-src 'self' data: https://challenges.cloudflare.com; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'";
+    return c.html(challengePage(nonce, safe), 200, { "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Content-Security-Policy": policy });
   });
   app.get("/blocked", async c => {
     if (!await isBlocked(c, await sha256(ipAddress(c)))) return c.redirect("/");
