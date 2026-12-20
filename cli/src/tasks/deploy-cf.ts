@@ -234,6 +234,14 @@ export async function runCloudflareDeploy(target: "all" | "server" | "client" = 
       preview_bucket_name = "${r2BucketName}"
     `)} >> wrangler.toml`.quiet();
   }
+  if (workerName === "rin-server" || workerName === "lv-icp-server") {
+    await $`echo ${stripIndent(`
+      [[d1_databases]]
+      binding = "SECURITY_DB"
+      database_name = "otaoi-security-logs"
+      database_id = "06558d98-e9d0-42a4-9d1d-f24257877c25"
+    `)} >> wrangler.toml`.quiet();
+  }
   const migrationVersion = await getMigrationVersion("remote", dbName);
   await fixTopField("remote", dbName);
   const files = await readdir("./server/sql", { recursive: false });
