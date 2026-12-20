@@ -114,8 +114,14 @@ export function SiteSecurityService(): Hono<{ Bindings: Env; Variables: Variable
     const session = await makeSession(ipHash, c.env.BLOG_ICP_TURNSTILE_SECRET_KEY);
     const ua = c.req.header("User-Agent") || "", a = agent(ua);
     const cf = (c.req.raw as Request & { cf?: Record<string, unknown> }).cf || {};
-    await c.env.SECURITY_DB.prepare("INSERT OR IGNORE INTO site_security_visitors(site_id,session_id,ip,ip_hash,country,region,city,asn,as_organization,colo,user_agent,browser,os,device_type,referer,pathname,method,language,ray_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-      .bind(siteId(new URL(c.req.url).hostname), session.sessionId, ip, ipHash, String(cf.country || ""), String(cf.region || ""), String(cf.city || ""), Number(cf.asn || 0) || null, String(cf.asOrganization || ""), String(cf.colo || ""), ua.slice(0,1024), a.browser, a.os, a.device, (c.req.header("Referer") || "").slice(0,1024), (body.path || "/").slice(0,1024), "GET", (c.req.header("Accept-Language") || "").slice(0,128), c.req.header("CF-Ray") || null).run();
+    let deviceId = getCookie(c, "otaoi_device") || "";
+    if (!deviceId) {
+      deviceId = crypto.randomUUID();
+      setCookie(c, "otaoi_device", deviceId, { path: "/", maxAge: 31536000, httpOnly: true, secure: true, sameSite: "Lax" });
+    }
+    const deviceHash = await sha256(deviceId);
+    await c.env.SECURITY_DB.prepare("INSERT OR IGNORE INTO site_security_visitors(site_id,session_id,ip,ip_hash,device_hash,country,region,city,asn,as_organization,colo,user_agent,browser,os,device_type,referer,pathname,method,language,ray_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(siteId(new URL(c.req.url).hostname), session.sessionId, ip, ipHash, deviceHash, String(cf.country || ""), String(cf.region || ""), String(cf.city || ""), Number(cf.asn || 0) || null, String(cf.asOrganization || ""), String(cf.colo || ""), ua.slice(0,1024), a.browser, a.os, a.device, (c.req.header("Referer") || "").slice(0,1024), (body.path || "/").slice(0,1024), "GET", (c.req.header("Accept-Language") || "").slice(0,128), c.req.header("CF-Ray") || null).run();
     setCookie(c, COOKIE_NAME, session.value, { path: "/", maxAge: TTL_SECONDS, httpOnly: true, secure: true, sameSite: "Lax" });
     return c.json({ ok: true, expiresIn: TTL_SECONDS });
   });
