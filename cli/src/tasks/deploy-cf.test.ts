@@ -81,7 +81,7 @@ describe("buildWranglerObservabilityConfig", () => {
     expect(config).toContain("[observability.traces]");
     expect(config).toContain("enabled = false");
 
-    expect(config).toContain("[observability.issue_detection]");
+    expect(config).not.toContain("[observability.issue_detection]");
   });
 
   it("enables persistent invocation logs and disables traces for production deploys", () => {
@@ -96,6 +96,6 @@ describe("buildWranglerObservabilityConfig", () => {
     expect(config).toContain("[observability.traces]");
     expect(config).toContain("enabled = false");
 
-    expect(config).toContain("[observability.issue_detection]");
+    expect(config).not.toContain("[observability.issue_detection]");
   });
 });
