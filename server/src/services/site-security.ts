@@ -143,8 +143,14 @@ export function SiteSecurityService(): Hono<{ Bindings: Env; Variables: Variable
     let body: { token?: string; path?: string } = {};
     try { body = await c.req.json(); } catch {}
     const token = typeof body.token === "string" ? body.token : "";
+    const host = new URL(c.req.url).hostname.toLowerCase();
+    const site = siteId(host);
+    const tokenPresent = token.length >= 10 && token.length <= 2048;
+    console.info("[site-security] verification endpoint received", { site, host, tokenPresent, tokenLength: Math.min(token.length, 2048) });
     let passed = false;
-    try { if (token.length >= 10 && token.length <= 2048) passed = await verifyTurnstile(c, token); } catch {}
+    try { if (tokenPresent) passed = await verifyTurnstile(c, token); } catch (error) {
+      console.error("[site-security] verification handler error", { site, host, error: String((error as Error)?.name || "handler_error") });
+    }
     await record(c, ip, ipHash, passed, passed ? "site_access_pass" : "site_access_failed");
     if (!passed) return c.json({ ok: false, error: "verification_failed" }, 403);
     const session = await makeSession(ipHash, c.env.BLOG_ICP_TURNSTILE_SECRET_KEY);
