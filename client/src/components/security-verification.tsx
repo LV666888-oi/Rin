@@ -26,14 +26,13 @@ export default function WebsiteSecurityStatus() {
         method: "POST", credentials: "same-origin", keepalive: true,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reason }),
-      }).catch(() => {}).finally(() => {
-        if (active) location.assign("/api/security/challenge?return=" + encodeURIComponent(location.pathname + location.search + location.hash));
-      });
+      }).catch(() => {});
+      if (active) location.assign("/api/security/challenge?return=" + encodeURIComponent(location.pathname + location.search + location.hash));
     };
 
     const start = async () => {
       try {
-        const statusResponse = await fetch("/api/security/status", { credentials: "same-origin", cache: "no-store" });
+        const statusResponse = await fetch("/api/security/status", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(8000) });
         const status = await statusResponse.json();
         if (status.blocked) {
           location.replace("/api/security/blocked");
@@ -81,6 +80,7 @@ export default function WebsiteSecurityStatus() {
                 method: "POST", credentials: "same-origin",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ token, path: location.pathname + location.search }),
+                signal: AbortSignal.timeout(10000),
               });
               const result = await response.json();
               if (response.ok && result.ok) {
