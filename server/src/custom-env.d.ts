@@ -10,6 +10,10 @@ declare global {
 
     /** Cloudflare Turnstile 服务端密钥 */
     TURNSTILE_SECRET_KEY?: string;
+    /** Shared central security database for blog and ICP */
+    SECURITY_DB?: D1Database;
+    /** Site-wide Turnstile secret; independent from the login Turnstile secret */
+    BLOG_ICP_TURNSTILE_SECRET_KEY?: string;
   }
 }
 
