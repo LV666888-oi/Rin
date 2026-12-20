@@ -19,13 +19,13 @@ function Footer() {
     const loginEnabled = config.getBoolean('login.enabled');
     const [doubleClickTimes, setDoubleClickTimes] = useState(0);
     useEffect(() => {
-        const match = document.cookie.match(/(?:^|; )lvlv_theme=([^;]*)/);
-        const sharedMode = match ? decodeURIComponent(match[1]) as ThemeMode : null;
-        const legacyMode = localStorage.getItem('theme') as ThemeMode | null;
+        const priorCookie = document.cookie.match(/(?:^|; )lvlv_theme=([^;]*)/);
+        document.cookie = "lvlv_theme=; Path=/; Max-Age=0; SameSite=Lax";
+        const sharedCookie = document.cookie.match(/(?:^|; )lvlv_theme=([^;]*)/);
+        const sharedMode = sharedCookie ? decodeURIComponent(sharedCookie[1]) as ThemeMode : null;
+        const legacyMode = priorCookie ? decodeURIComponent(priorCookie[1]) as ThemeMode : localStorage.getItem('theme') as ThemeMode | null;
         const mode = sharedMode || legacyMode || 'system';
-        if (!sharedMode) {
-            document.cookie = `lvlv_theme=${encodeURIComponent(mode)}; Domain=.otaoi.top; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
-        }
+        document.cookie = `lvlv_theme=${encodeURIComponent(mode)}; Domain=.otaoi.top; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
         setModeState(mode);
         setMode(mode);
     }, [])
