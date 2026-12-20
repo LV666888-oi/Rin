@@ -45,6 +45,11 @@ async function sessionRemaining(c: any, secret: string, ipHash: string): Promise
   } catch { return 0; }
 }
 
+async function isBlocked(c: any, ipHash: string): Promise<boolean> {
+  if (!c.env.SECURITY_DB) return false;
+  return !!(await c.env.SECURITY_DB.prepare("SELECT 1 AS hit FROM blacklist WHERE target_type='ip' AND target_hash=? LIMIT 1").bind(ipHash).first());
+}
+
 function agent(ua: string) {
   return {
     browser: /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /MicroMessenger/.test(ua) ? "微信内置浏览器" : "Other",
