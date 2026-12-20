@@ -204,8 +204,10 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
                     const effective = next === 'system'
                         ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
                         : next;
-                    document.documentElement.setAttribute('data-color-mode', effective);
-                    window.dispatchEvent(new Event("colorSchemeChange"));
+                    if (document.documentElement.getAttribute('data-color-mode') !== effective) {
+                        document.documentElement.setAttribute('data-color-mode', effective);
+                        window.dispatchEvent(new Event("colorSchemeChange"));
+                    }
                 }
             }}
             onPointerUp={(event) => {
@@ -223,8 +225,10 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
                 const effective = current === 'system'
                     ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
                     : current;
-                document.documentElement.setAttribute('data-color-mode', effective);
-                window.dispatchEvent(new Event("colorSchemeChange"));
+                if (document.documentElement.getAttribute('data-color-mode') !== effective) {
+                    document.documentElement.setAttribute('data-color-mode', effective);
+                    window.dispatchEvent(new Event("colorSchemeChange"));
+                }
             }}
             onClick={(event) => {
                 if (ignoreClick.current) {
