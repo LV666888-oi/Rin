@@ -27,7 +27,7 @@ declare global {
     }
 }
 
-const TURNSTILE_SITE_KEY = "0x4AAAAAAGKowduOW9jDZSdd";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAG4uZheePXsHNl25";
 
 export function LoginPage() {
     const [username, setUsername] = useState("");
@@ -98,6 +98,7 @@ export function LoginPage() {
                     {
                         sitekey: TURNSTILE_SITE_KEY,
                         action: "login",
+                        size: "normal",
 
                         callback: (token) => {
                             setTurnstileToken(token);
