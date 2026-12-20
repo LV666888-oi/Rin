@@ -46,23 +46,69 @@ export default function WebsiteSecurityStatus() {
         }
         if (!statusResponse.ok && statusResponse.status !== 503) throw new Error("security_status_failed");
 
-        if (!turnstileApi()) {
-          await new Promise<void>((resolve, reject) => {
-            const existing = document.querySelector<HTMLScriptElement>("script[data-lvlv-turnstile]");
-            const script = existing || document.createElement("script");
-            const timer = window.setTimeout(() => reject(new Error("turnstile_load_timeout")), 12000);
-            script.addEventListener("load", () => { window.clearTimeout(timer); resolve(); }, { once: true });
-            script.addEventListener("error", () => { window.clearTimeout(timer); reject(new Error("turnstile_load_failed")); }, { once: true });
-            if (!existing) {
-              script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-              script.async = true;
-              script.defer = true;
-              script.dataset.lvlvTurnstile = "true";
-              document.head.appendChild(script);
+        const loadTurnstileApi = async () => {
+          for (let attempt = 0; attempt < 3; attempt += 1) {
+            if (turnstileApi()) return;
+            try {
+              await new Promise<void>((resolve, reject) => {
+                let script = document.querySelector<HTMLScriptElement>("script[data-lvlv-turnstile]");
+                // Recreate stale scripts whose load/error event has already fired.
+                if (script && script.dataset.lvlvTurnstileState !== "loading") {
+                  script.remove();
+                  script = null;
+                }
+                if (!script) {
+                  script = document.createElement("script");
+                  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+                  script.async = true;
+                  script.defer = true;
+                  script.dataset.lvlvTurnstile = "true";
+                  script.dataset.lvlvTurnstileState = "loading";
+                }
+
+                let settled = false;
+                const finish = (error?: Error) => {
+                  if (settled) return;
+                  settled = true;
+                  window.clearTimeout(timer);
+                  script?.removeEventListener("load", onLoad);
+                  script?.removeEventListener("error", onError);
+                  if (error) reject(error);
+                  else resolve();
+                };
+                const onLoad = () => {
+                  if (turnstileApi()) {
+                    if (script) script.dataset.lvlvTurnstileState = "loaded";
+                    finish();
+                  } else {
+                    if (script) script.dataset.lvlvTurnstileState = "failed";
+                    finish(new Error("turnstile_api_missing_after_load"));
+                  }
+                };
+                const onError = () => {
+                  if (script) script.dataset.lvlvTurnstileState = "failed";
+                  finish(new Error("turnstile_load_failed"));
+                };
+                const timer = window.setTimeout(() => {
+                  if (script) script.dataset.lvlvTurnstileState = "failed";
+                  finish(new Error("turnstile_load_timeout"));
+                }, 12000);
+                script.addEventListener("load", onLoad, { once: true });
+                script.addEventListener("error", onError, { once: true });
+                if (!script.isConnected) document.head.appendChild(script);
+                if (turnstileApi()) finish();
+              });
+            } catch (error) {
+              const stale = document.querySelector<HTMLScriptElement>("script[data-lvlv-turnstile]");
+              if (stale) stale.remove();
+              if (attempt === 2) throw error;
+              await new Promise(resolve => window.setTimeout(resolve, 500 * (attempt + 1)));
             }
-            if (turnstileApi()) { window.clearTimeout(timer); resolve(); }
-          });
-        }
+          }
+          if (!turnstileApi()) throw new Error("turnstile_unavailable");
+        };
+
+        if (!turnstileApi()) await loadTurnstileApi();
         if (!active || !turnstileApi()) throw new Error("turnstile_unavailable");
 
         const host = document.createElement("div");
