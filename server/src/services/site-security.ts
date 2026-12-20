@@ -179,7 +179,7 @@ export function SiteSecurityService(): Hono<{ Bindings: Env; Variables: Variable
     if (!c.env.SECURITY_DB) return c.json({ error: "security_not_configured" }, 503);
     let body: { reason?: string } = {};
     try { body = await c.req.json(); } catch {}
-    const allowed = new Set(["widget_error","expired","load_failed","challenge_widget_error","challenge_expired","challenge_load_failed"]);
+    const allowed = new Set(["widget_error","expired","load_failed","verification_timeout","challenge_widget_error","challenge_expired","challenge_load_failed"]);
     const reason = String(body.reason || "");
     if (!allowed.has(reason)) return c.json({ error: "invalid_event" }, 400);
     const ip = ipAddress(c);
