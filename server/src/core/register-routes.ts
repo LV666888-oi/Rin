@@ -11,6 +11,7 @@ import { SitemapService } from "../services/sitemap";
 import { BlobService, StorageService } from "../services/storage";
 import { TagService } from "../services/tag";
 import { UserService } from "../services/user";
+import { SiteSecurityService } from "../services/site-security";
 
 export function registerRoutes(app: RinApp) {
   app.get("/", (c) => c.text("Hi"));
@@ -26,6 +27,7 @@ export function registerRoutes(app: RinApp) {
   app.route("/moments", MomentsService());
   app.route("/user", UserService());
   app.route("/auth", PasswordAuthService());
+  app.route("/security", SiteSecurityService());
   app.route("/config", ConfigService());
   app.route("/", RSSService());
   app.route("/", SitemapService());
