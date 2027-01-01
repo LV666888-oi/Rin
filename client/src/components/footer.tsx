@@ -110,6 +110,7 @@ function Footer() {
             </Helmet>
             <div className="flex flex-col mb-8 space-y-2 justify-center items-center t-primary ani-show">
                 <div ref={footerHtmlRef} />
+                <ThemeSwitcher current={modeState} onChange={setMode} />
                 <WebsiteSecurityStatus />
                 <p className='text-sm text-neutral-500 font-normal link-line'>
                     <span onDoubleClick={() => {
@@ -164,7 +165,7 @@ function Footer() {
                         吕ICP备20261112号
                     </a>
                 </p>
-                <ThemeSwitcher current={modeState} onChange={setMode} />
+                
             </div>
         </footer>
     );
@@ -181,7 +182,7 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
     const drag = useRef<{ pointerId: number; startX: number; moved: boolean; captured: boolean } | null>(null);
     const ignoreClick = useRef(false);
     const [preview, setPreview] = useState<ThemeMode | null>(null);
-    const [offset, setOffset] = useState(2.667);
+    const offsets = [2.667, 48, 93.333];
     const options: ThemeMode[] = ['light', 'system', 'dark'];
     const active = preview || current;
     const buttonCenters = () => {
@@ -194,29 +195,6 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
             return rect.left + rect.width / 2;
         });
     };
-    const updateOffset = () => {
-        const root = ref.current;
-        const centers = buttonCenters();
-        if (!root || !centers) return;
-        const rect = root.getBoundingClientRect();
-        const thumb = root.querySelector<HTMLElement>('span[aria-hidden="true"]');
-        const thumbWidth = thumb?.getBoundingClientRect().width || 40;
-        setOffset(centers[options.indexOf(active)] - (rect.left + root.clientLeft + 4 + thumbWidth / 2));
-    };
-    useEffect(() => {
-        const root = ref.current;
-        updateOffset();
-        window.addEventListener('resize', updateOffset);
-        const observer = typeof ResizeObserver !== 'undefined' && root ? new ResizeObserver(updateOffset) : null;
-        if (observer && root) {
-            observer.observe(root);
-            root.querySelectorAll('[data-theme-option]').forEach((button) => observer.observe(button));
-        }
-        return () => {
-            window.removeEventListener('resize', updateOffset);
-            observer?.disconnect();
-        };
-    }, [active]);
     const at = (clientX: number) => {
         const centers = buttonCenters();
         if (!centers) return current;
@@ -279,7 +257,7 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
             <span
                 aria-hidden="true"
                 className="pointer-events-none absolute left-[4px] top-[3px] z-[1] box-border h-10 w-10 rounded-full border border-white/40 bg-white/30 shadow-md shadow-slate-900/10 backdrop-blur-xl transition-transform duration-500 dark:border-slate-200/20 dark:bg-slate-400/20"
-                style={{ transform: `translateX(${offset}px)` }}
+                style={{ transform: `translateX(${offsets[options.indexOf(active)]}px)` }}
             />
             {options.map((mode) => (
                 <button
