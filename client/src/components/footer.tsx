@@ -291,3 +291,5 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
 }
 
 export default Footer;
+
+// theme switcher spacing
