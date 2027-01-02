@@ -209,7 +209,7 @@ function ThemeSwitcher({ current, onChange }: { current: ThemeMode; onChange: (m
             ref={ref}
             role="radiogroup"
             aria-label="页面外观"
-            className="relative grid h-12 w-36 grid-cols-3 items-center rounded-full border border-white/40 bg-white/20 p-[3px] shadow-lg shadow-slate-900/10 backdrop-blur-2xl touch-pan-y select-none dark:border-slate-400/20 dark:bg-slate-800/40"
+            className="relative grid h-12 w-36 grid-cols-3 items-center rounded-full border border-white/40 bg-white/20 p-[3px] shadow-lg shadow-slate-900/10 backdrop-blur-2xl touch-none select-none dark:border-slate-400/20 dark:bg-slate-800/40"
             onPointerDown={(event) => {
                 if (event.button !== undefined && event.button !== 0) return;
                 drag.current = { pointerId: event.pointerId, startX: event.clientX, moved: false, captured: false };
