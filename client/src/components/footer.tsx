@@ -110,7 +110,7 @@ function Footer() {
             </Helmet>
             <div className="flex flex-col mb-8 space-y-2 justify-center items-center t-primary ani-show">
                 <div ref={footerHtmlRef} />
-                <div className="mb-3"><ThemeSwitcher current={modeState} onChange={setMode} /></div>
+                <div className="mb-6"><ThemeSwitcher current={modeState} onChange={setMode} /></div>
                 <WebsiteSecurityStatus />
                 <p className='text-sm text-neutral-500 font-normal link-line'>
                     <span onDoubleClick={() => {
